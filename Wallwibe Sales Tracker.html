@@ -1,0 +1,612 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Wallwibe Sales Tracker</title>
+
+  <!-- PWA & Mobile App Meta Tags -->
+  <meta name="theme-color" content="#0a0a0a" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="Wallwibe" />
+  <meta name="mobile-web-app-capable" content="yes" />
+
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+
+  <!-- Google Fonts: Inter -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
+
+  <!-- Lucide Icons -->
+  <script src="https://unpkg.com/lucide@latest"></script>
+
+  <style>
+    body {
+      font-family: 'Inter', sans-serif;
+      -webkit-tap-highlight-color: transparent;
+      user-select: none;
+    }
+    .btn-press:active {
+      transform: scale(0.95);
+    }
+    /* Custom subtle scrollbar */
+    ::-webkit-scrollbar {
+      width: 4px;
+      height: 4px;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: #d4d4d8;
+      border-radius: 9999px;
+    }
+  </style>
+</head>
+<body class="bg-neutral-950 text-neutral-100 min-h-screen flex flex-col items-center pb-20">
+
+  <!-- Main Mobile Container -->
+  <div class="w-full max-w-md min-h-screen bg-neutral-950 flex flex-col px-4 pt-4 pb-8 relative">
+
+    <!-- Header -->
+    <header class="flex items-center justify-between border-b border-neutral-800 pb-3 mb-4">
+      <div>
+        <div class="flex items-center gap-2">
+          <div class="w-7 h-7 rounded-lg bg-white text-black flex items-center justify-center font-black text-sm tracking-tighter">
+            W
+          </div>
+          <h1 class="text-lg font-extrabold tracking-tight text-white">Wallwibe</h1>
+        </div>
+        <p id="current-date" class="text-[11px] text-neutral-400 mt-0.5 font-medium"></p>
+      </div>
+
+      <div class="flex items-center gap-1.5">
+        <button id="btn-settings" class="p-2.5 rounded-xl bg-neutral-900 border border-neutral-800 text-neutral-300 hover:text-white btn-press transition" title="Edit Rates">
+          <i data-lucide="settings" class="w-4 h-4"></i>
+        </button>
+        <button id="btn-history" class="p-2.5 rounded-xl bg-neutral-900 border border-neutral-800 text-neutral-300 hover:text-white btn-press transition" title="History">
+          <i data-lucide="history" class="w-4 h-4"></i>
+        </button>
+        <button id="btn-reset-modal" class="px-3 py-2 rounded-xl bg-neutral-900 border border-neutral-800 text-xs font-semibold text-red-400 hover:bg-red-950/40 btn-press transition">
+          Reset
+        </button>
+      </div>
+    </header>
+
+    <!-- Install Tip Banner (Dismissible) -->
+    <div id="install-banner" class="hidden mb-4 p-3 rounded-2xl bg-neutral-900 border border-neutral-800 flex items-start justify-between gap-2">
+      <div class="flex items-start gap-2.5">
+        <div class="p-1.5 rounded-lg bg-white/10 text-white mt-0.5">
+          <i data-lucide="download" class="w-4 h-4"></i>
+        </div>
+        <div class="text-xs text-neutral-300 leading-relaxed">
+          <span class="font-bold text-white">Install as App:</span>
+          Chrome mein <span class="text-white font-semibold">⋮</span> → <span class="text-white font-semibold">Add to Home screen</span> tap karein.
+        </div>
+      </div>
+      <button id="dismiss-banner" class="text-neutral-500 hover:text-white p-1">
+        <i data-lucide="x" class="w-4 h-4"></i>
+      </button>
+    </div>
+
+    <!-- Top Quick Stats Bar -->
+    <div class="grid grid-cols-3 gap-2 mb-4">
+      <div class="bg-neutral-900 border border-neutral-800 rounded-2xl p-2.5 text-center">
+        <p class="text-[10px] uppercase tracking-wider text-neutral-500 font-semibold">Units</p>
+        <p id="stat-total-units" class="text-base font-extrabold text-white mt-0.5">0</p>
+      </div>
+      <div class="bg-neutral-900 border border-neutral-800 rounded-2xl p-2.5 text-center">
+        <p class="text-[10px] uppercase tracking-wider text-neutral-500 font-semibold">Sales</p>
+        <p id="stat-gross-sales" class="text-base font-extrabold text-white mt-0.5">₹0</p>
+      </div>
+      <div class="bg-neutral-900 border border-emerald-900/60 rounded-2xl p-2.5 text-center">
+        <p class="text-[10px] uppercase tracking-wider text-emerald-500 font-semibold">Net Profit</p>
+        <p id="stat-net-profit-top" class="text-base font-extrabold text-emerald-400 mt-0.5">₹0</p>
+      </div>
+    </div>
+
+    <!-- Main Two-Column Grid (Matching User's Hand-Drawn Sketch) -->
+    <main class="grid grid-cols-2 gap-3 mb-4">
+
+      <!-- COLUMN 1: Single Frame (₹199) -->
+      <section class="bg-neutral-900 border border-neutral-800 rounded-3xl p-3 flex flex-col">
+        <!-- Header Price -->
+        <div class="text-center mb-2">
+          <span class="inline-block px-2.5 py-0.5 rounded-full bg-neutral-800 text-[10px] font-bold uppercase tracking-wider text-neutral-300 mb-1">
+            Single Frame
+          </span>
+          <div id="col1-price-label" class="text-2xl font-black text-white tracking-tight">₹199</div>
+        </div>
+
+        <!-- Quantity + / - Counter -->
+        <div class="flex items-center justify-between bg-neutral-950 border border-neutral-800 rounded-2xl p-1.5 mb-3">
+          <button onclick="updateQty('single', -1)" class="w-10 h-11 rounded-xl bg-neutral-900 border border-neutral-800 text-neutral-300 flex items-center justify-center font-bold text-xl btn-press hover:bg-neutral-800">
+            −
+          </button>
+          <span id="single-qty" class="text-2xl font-black text-white w-8 text-center">0</span>
+          <button onclick="updateQty('single', 1)" class="w-11 h-11 rounded-xl bg-white text-black flex items-center justify-center font-black text-2xl btn-press shadow-md">
+            +
+          </button>
+        </div>
+
+        <!-- Cost | Profit Split Box -->
+        <div class="grid grid-cols-2 border border-neutral-700 rounded-2xl overflow-hidden mb-3 bg-neutral-950">
+          <div class="p-2 text-center border-r border-neutral-700">
+            <div class="text-[9px] font-bold uppercase tracking-wider text-amber-400/90">Cost</div>
+            <div id="single-cost-total" class="text-sm font-extrabold text-amber-300 mt-0.5">₹0</div>
+            <div id="single-cost-unit" class="text-[9px] text-neutral-500">₹100/u</div>
+          </div>
+          <div class="p-2 text-center">
+            <div class="text-[9px] font-bold uppercase tracking-wider text-emerald-400/90">Profit</div>
+            <div id="single-profit-total" class="text-sm font-extrabold text-emerald-400 mt-0.5">₹0</div>
+            <div id="single-profit-unit" class="text-[9px] text-neutral-500">₹99/u</div>
+          </div>
+        </div>
+
+        <!-- Quick Deductions (-10, -20, -30, -40) -->
+        <div class="flex flex-col gap-1.5 mt-auto">
+          <div class="flex items-center justify-between px-1 mb-0.5">
+            <span class="text-[10px] font-semibold uppercase tracking-wider text-neutral-500">Deduction</span>
+            <div class="flex items-center gap-1">
+              <span id="single-ded-total" class="text-[11px] font-bold text-rose-400">−₹0</span>
+              <button onclick="undoDeduction('single')" title="Undo last" class="text-neutral-500 hover:text-white p-0.5">
+                <i data-lucide="rotate-ccw" class="w-3 h-3"></i>
+              </button>
+            </div>
+          </div>
+          <div class="grid grid-cols-2 gap-1.5">
+            <button onclick="addDeduction('single', 10)" class="py-2 rounded-xl bg-neutral-950 border border-neutral-800 hover:border-rose-500/60 text-xs font-bold text-rose-400 btn-press transition">−10</button>
+            <button onclick="addDeduction('single', 20)" class="py-2 rounded-xl bg-neutral-950 border border-neutral-800 hover:border-rose-500/60 text-xs font-bold text-rose-400 btn-press transition">−20</button>
+            <button onclick="addDeduction('single', 30)" class="py-2 rounded-xl bg-neutral-950 border border-neutral-800 hover:border-rose-500/60 text-xs font-bold text-rose-400 btn-press transition">−30</button>
+            <button onclick="addDeduction('single', 40)" class="py-2 rounded-xl bg-neutral-950 border border-neutral-800 hover:border-rose-500/60 text-xs font-bold text-rose-400 btn-press transition">−40</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- COLUMN 2: 3-Frame Combo (₹499) -->
+      <section class="bg-neutral-900 border border-neutral-800 rounded-3xl p-3 flex flex-col">
+        <!-- Header Price -->
+        <div class="text-center mb-2">
+          <span class="inline-block px-2.5 py-0.5 rounded-full bg-neutral-800 text-[10px] font-bold uppercase tracking-wider text-neutral-300 mb-1">
+            3-Frame Combo
+          </span>
+          <div id="col2-price-label" class="text-2xl font-black text-white tracking-tight">₹499</div>
+        </div>
+
+        <!-- Quantity + / - Counter -->
+        <div class="flex items-center justify-between bg-neutral-950 border border-neutral-800 rounded-2xl p-1.5 mb-3">
+          <button onclick="updateQty('combo', -1)" class="w-10 h-11 rounded-xl bg-neutral-900 border border-neutral-800 text-neutral-300 flex items-center justify-center font-bold text-xl btn-press hover:bg-neutral-800">
+            −
+          </button>
+          <span id="combo-qty" class="text-2xl font-black text-white w-8 text-center">0</span>
+          <button onclick="updateQty('combo', 1)" class="w-11 h-11 rounded-xl bg-white text-black flex items-center justify-center font-black text-2xl btn-press shadow-md">
+            +
+          </button>
+        </div>
+
+        <!-- Cost | Profit Split Box -->
+        <div class="grid grid-cols-2 border border-neutral-700 rounded-2xl overflow-hidden mb-3 bg-neutral-950">
+          <div class="p-2 text-center border-r border-neutral-700">
+            <div class="text-[9px] font-bold uppercase tracking-wider text-amber-400/90">Cost</div>
+            <div id="combo-cost-total" class="text-sm font-extrabold text-amber-300 mt-0.5">₹0</div>
+            <div id="combo-cost-unit" class="text-[9px] text-neutral-500">₹300/u</div>
+          </div>
+          <div class="p-2 text-center">
+            <div class="text-[9px] font-bold uppercase tracking-wider text-emerald-400/90">Profit</div>
+            <div id="combo-profit-total" class="text-sm font-extrabold text-emerald-400 mt-0.5">₹0</div>
+            <div id="combo-profit-unit" class="text-[9px] text-neutral-500">₹199/u</div>
+          </div>
+        </div>
+
+        <!-- Quick Deductions (-10, -20, -30, -40) -->
+        <div class="flex flex-col gap-1.5 mt-auto">
+          <div class="flex items-center justify-between px-1 mb-0.5">
+            <span class="text-[10px] font-semibold uppercase tracking-wider text-neutral-500">Deduction</span>
+            <div class="flex items-center gap-1">
+              <span id="combo-ded-total" class="text-[11px] font-bold text-rose-400">−₹0</span>
+              <button onclick="undoDeduction('combo')" title="Undo last" class="text-neutral-500 hover:text-white p-0.5">
+                <i data-lucide="rotate-ccw" class="w-3 h-3"></i>
+              </button>
+            </div>
+          </div>
+          <div class="grid grid-cols-2 gap-1.5">
+            <button onclick="addDeduction('combo', 10)" class="py-2 rounded-xl bg-neutral-950 border border-neutral-800 hover:border-rose-500/60 text-xs font-bold text-rose-400 btn-press transition">−10</button>
+            <button onclick="addDeduction('combo', 20)" class="py-2 rounded-xl bg-neutral-950 border border-neutral-800 hover:border-rose-500/60 text-xs font-bold text-rose-400 btn-press transition">−20</button>
+            <button onclick="addDeduction('combo', 30)" class="py-2 rounded-xl bg-neutral-950 border border-neutral-800 hover:border-rose-500/60 text-xs font-bold text-rose-400 btn-press transition">−30</button>
+            <button onclick="addDeduction('combo', 40)" class="py-2 rounded-xl bg-neutral-950 border border-neutral-800 hover:border-rose-500/60 text-xs font-bold text-rose-400 btn-press transition">−40</button>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <!-- Bottom Summary Cross-Grid (Matching bottom box of drawing) -->
+    <section class="bg-neutral-900 border border-neutral-800 rounded-3xl overflow-hidden mb-4">
+      <div class="grid grid-cols-2 border-b border-neutral-800">
+        <!-- Total Cost -->
+        <div class="p-3.5 border-r border-neutral-800 flex flex-col justify-center">
+          <span class="text-[10px] font-bold uppercase tracking-wider text-amber-400">Total Cost</span>
+          <span id="summary-total-cost" class="text-xl font-black text-amber-300 mt-0.5">₹0</span>
+        </div>
+        <!-- Total Revenue -->
+        <div class="p-3.5 flex flex-col justify-center">
+          <span class="text-[10px] font-bold uppercase tracking-wider text-neutral-400">Total Sales</span>
+          <span id="summary-total-revenue" class="text-xl font-black text-white mt-0.5">₹0</span>
+        </div>
+      </div>
+
+      <div class="grid grid-cols-2">
+        <!-- Total Deductions -->
+        <div class="p-3.5 border-r border-neutral-800 flex flex-col justify-center">
+          <span class="text-[10px] font-bold uppercase tracking-wider text-rose-400">Deductions</span>
+          <span id="summary-total-ded" class="text-xl font-black text-rose-400 mt-0.5">−₹0</span>
+        </div>
+        <!-- Highlighted Net Profit Box -->
+        <div class="p-3.5 bg-emerald-500/10 flex flex-col justify-center">
+          <span class="text-[10px] font-bold uppercase tracking-wider text-emerald-400">Net Profit</span>
+          <span id="summary-net-profit" class="text-2xl font-black text-emerald-400 mt-0.5">₹0</span>
+        </div>
+      </div>
+    </section>
+
+    <!-- Save Day Action Button -->
+    <button id="btn-save-day" class="w-full py-3.5 rounded-2xl bg-white text-black font-extrabold text-sm tracking-wide flex items-center justify-center gap-2 btn-press shadow-lg">
+      <i data-lucide="save" class="w-4 h-4"></i>
+      Save Day to History & Reset
+    </button>
+
+  </div>
+
+  <!-- Toast Notification -->
+  <div id="toast" class="fixed bottom-5 left-1/2 -translate-x-1/2 bg-white text-black px-4 py-2.5 rounded-full text-xs font-bold shadow-2xl opacity-0 pointer-events-none transition-all duration-300 z-50">
+    Saved!
+  </div>
+
+  <!-- SETTINGS MODAL -->
+  <div id="modal-settings" class="fixed inset-0 bg-black/80 backdrop-blur-sm hidden items-center justify-center p-4 z-40">
+    <div class="bg-neutral-900 border border-neutral-800 rounded-3xl w-full max-w-sm p-5">
+      <div class="flex items-center justify-between mb-4">
+        <h2 class="text-base font-extrabold text-white">Edit Unit Rates (₹)</h2>
+        <button onclick="closeModal('modal-settings')" class="p-1.5 rounded-xl bg-neutral-800 text-neutral-300">
+          <i data-lucide="x" class="w-4 h-4"></i>
+        </button>
+      </div>
+
+      <div class="space-y-4">
+        <div class="p-3 rounded-2xl bg-neutral-950 border border-neutral-800">
+          <p class="text-xs font-bold text-neutral-300 mb-2">Single Frame</p>
+          <div class="grid grid-cols-2 gap-2">
+            <div>
+              <label class="text-[10px] text-amber-400 font-semibold block mb-1">Cost / unit</label>
+              <input id="inp-single-cost" type="number" class="w-full bg-neutral-900 border border-neutral-700 rounded-xl px-3 py-2 text-sm text-white font-bold focus:outline-none focus:border-white" />
+            </div>
+            <div>
+              <label class="text-[10px] text-emerald-400 font-semibold block mb-1">Profit / unit</label>
+              <input id="inp-single-profit" type="number" class="w-full bg-neutral-900 border border-neutral-700 rounded-xl px-3 py-2 text-sm text-white font-bold focus:outline-none focus:border-white" />
+            </div>
+          </div>
+        </div>
+
+        <div class="p-3 rounded-2xl bg-neutral-950 border border-neutral-800">
+          <p class="text-xs font-bold text-neutral-300 mb-2">3-Frame Combo</p>
+          <div class="grid grid-cols-2 gap-2">
+            <div>
+              <label class="text-[10px] text-amber-400 font-semibold block mb-1">Cost / unit</label>
+              <input id="inp-combo-cost" type="number" class="w-full bg-neutral-900 border border-neutral-700 rounded-xl px-3 py-2 text-sm text-white font-bold focus:outline-none focus:border-white" />
+            </div>
+            <div>
+              <label class="text-[10px] text-emerald-400 font-semibold block mb-1">Profit / unit</label>
+              <input id="inp-combo-profit" type="number" class="w-full bg-neutral-900 border border-neutral-700 rounded-xl px-3 py-2 text-sm text-white font-bold focus:outline-none focus:border-white" />
+            </div>
+          </div>
+        </div>
+
+        <button onclick="saveSettings()" class="w-full py-3 rounded-2xl bg-white text-black font-extrabold text-sm btn-press">
+          Save Rates
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- HISTORY MODAL -->
+  <div id="modal-history" class="fixed inset-0 bg-black/80 backdrop-blur-sm hidden items-center justify-center p-4 z-40">
+    <div class="bg-neutral-900 border border-neutral-800 rounded-3xl w-full max-w-sm p-5 max-h-[80vh] flex flex-col">
+      <div class="flex items-center justify-between mb-3">
+        <h2 class="text-base font-extrabold text-white">Sales History</h2>
+        <button onclick="closeModal('modal-history')" class="p-1.5 rounded-xl bg-neutral-800 text-neutral-300">
+          <i data-lucide="x" class="w-4 h-4"></i>
+        </button>
+      </div>
+
+      <div id="history-list" class="overflow-y-auto space-y-2.5 flex-1 pr-1">
+        <!-- Populated via JS -->
+      </div>
+    </div>
+  </div>
+
+  <!-- RESET CONFIRM MODAL -->
+  <div id="modal-reset" class="fixed inset-0 bg-black/80 backdrop-blur-sm hidden items-center justify-center p-4 z-40">
+    <div class="bg-neutral-900 border border-neutral-800 rounded-3xl w-full max-w-xs p-5 text-center">
+      <div class="w-12 h-12 rounded-2xl bg-red-500/10 text-red-400 flex items-center justify-center mx-auto mb-3">
+        <i data-lucide="alert-triangle" class="w-6 h-6"></i>
+      </div>
+      <h3 class="text-base font-extrabold text-white mb-1">Reset Today's Data?</h3>
+      <p class="text-xs text-neutral-400 mb-4">All current counts and deductions will be cleared without saving.</p>
+      <div class="grid grid-cols-2 gap-2">
+        <button onclick="closeModal('modal-reset')" class="py-2.5 rounded-xl bg-neutral-800 text-white text-xs font-bold btn-press">Cancel</button>
+        <button onclick="confirmResetDay()" class="py-2.5 rounded-xl bg-red-500 text-white text-xs font-bold btn-press">Yes, Reset</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // Dynamic PWA Manifest via Blob URL
+    (function setupManifest() {
+      const iconSvg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 192 192"><rect width="192" height="192" rx="40" fill="#0a0a0a"/><text x="50%" y="54%" dominant-baseline="middle" text-anchor="middle" fill="#ffffff" font-family="sans-serif" font-weight="900" font-size="110">W</text></svg>`;
+      const iconUrl = 'data:image/svg+xml;base64,' + btoa(iconSvg);
+      const manifest = {
+        name: 'Wallwibe Sales Tracker',
+        short_name: 'Wallwibe',
+        start_url: '.',
+        display: 'standalone',
+        background_color: '#0a0a0a',
+        theme_color: '#0a0a0a',
+        icons: [{ src: iconUrl, sizes: '192x192', type: 'image/svg+xml' }]
+      };
+      const blob = new Blob([JSON.stringify(manifest)], { type: 'application/json' });
+      const link = document.createElement('link');
+      link.rel = 'manifest';
+      link.href = URL.createObjectURL(blob);
+      document.head.appendChild(link);
+    })();
+
+    // State Defaults
+    const STORAGE_KEY = 'wallwibe_tracker_v1';
+    const defaultState = {
+      rates: {
+        singleCost: 100,
+        singleProfit: 99,
+        comboCost: 300,
+        comboProfit: 199
+      },
+      today: {
+        singleQty: 0,
+        comboQty: 0,
+        singleDeds: [],
+        comboDeds: []
+      },
+      history: []
+    };
+
+    let state = loadState();
+
+    function loadState() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (!raw) return JSON.parse(JSON.stringify(defaultState));
+        const parsed = JSON.parse(raw);
+        return {
+          rates: { ...defaultState.rates, ...(parsed.rates || {}) },
+          today: { ...defaultState.today, ...(parsed.today || {}) },
+          history: Array.isArray(parsed.history) ? parsed.history : []
+        };
+      } catch (e) {
+        return JSON.parse(JSON.stringify(defaultState));
+      }
+    }
+
+    function saveState() {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+    }
+
+    function showToast(msg) {
+      const el = document.getElementById('toast');
+      el.textContent = msg;
+      el.classList.remove('opacity-0', 'pointer-events-none');
+      setTimeout(() => {
+        el.classList.add('opacity-0', 'pointer-events-none');
+      }, 1800);
+    }
+
+    function sum(arr) {
+      return arr.reduce((a, b) => a + b, 0);
+    }
+
+    function render() {
+      const r = state.rates;
+      const t = state.today;
+
+      const singlePrice = r.singleCost + r.singleProfit;
+      const comboPrice = r.comboCost + r.comboProfit;
+
+      // Update Labels
+      document.getElementById('col1-price-label').textContent = `₹${singlePrice}`;
+      document.getElementById('col2-price-label').textContent = `₹${comboPrice}`;
+      document.getElementById('single-cost-unit').textContent = `₹${r.singleCost}/u`;
+      document.getElementById('single-profit-unit').textContent = `₹${r.singleProfit}/u`;
+      document.getElementById('combo-cost-unit').textContent = `₹${r.comboCost}/u`;
+      document.getElementById('combo-profit-unit').textContent = `₹${r.comboProfit}/u`;
+
+      // Update Quantities
+      document.getElementById('single-qty').textContent = t.singleQty;
+      document.getElementById('combo-qty').textContent = t.comboQty;
+
+      // Column Totals
+      const sCost = t.singleQty * r.singleCost;
+      const sProfit = t.singleQty * r.singleProfit;
+      const cCost = t.comboQty * r.comboCost;
+      const cProfit = t.comboQty * r.comboProfit;
+
+      const sDed = sum(t.singleDeds);
+      const cDed = sum(t.comboDeds);
+
+      document.getElementById('single-cost-total').textContent = `₹${sCost}`;
+      document.getElementById('single-profit-total').textContent = `₹${sProfit}`;
+      document.getElementById('single-ded-total').textContent = `−₹${sDed}`;
+
+      document.getElementById('combo-cost-total').textContent = `₹${cCost}`;
+      document.getElementById('combo-profit-total').textContent = `₹${cProfit}`;
+      document.getElementById('combo-ded-total').textContent = `−₹${cDed}`;
+
+      // Overall Summary
+      const totalUnits = t.singleQty + t.comboQty;
+      const totalCost = sCost + cCost;
+      const totalRevenue = (t.singleQty * singlePrice) + (t.comboQty * comboPrice);
+      const totalDed = sDed + cDed;
+      const netProfit = (sProfit + cProfit) - totalDed;
+
+      document.getElementById('stat-total-units').textContent = totalUnits;
+      document.getElementById('stat-gross-sales').textContent = `₹${totalRevenue}`;
+      document.getElementById('stat-net-profit-top').textContent = `₹${netProfit}`;
+
+      document.getElementById('summary-total-cost').textContent = `₹${totalCost}`;
+      document.getElementById('summary-total-revenue').textContent = `₹${totalRevenue}`;
+      document.getElementById('summary-total-ded').textContent = `−₹${totalDed}`;
+      document.getElementById('summary-net-profit').textContent = `₹${netProfit}`;
+    }
+
+    // Actions
+    function updateQty(type, delta) {
+      if (type === 'single') {
+        state.today.singleQty = Math.max(0, state.today.singleQty + delta);
+      } else {
+        state.today.comboQty = Math.max(0, state.today.comboQty + delta);
+      }
+      saveState();
+      render();
+    }
+
+    function addDeduction(type, amount) {
+      if (type === 'single') state.today.singleDeds.push(amount);
+      else state.today.comboDeds.push(amount);
+      saveState();
+      render();
+      showToast(`−₹${amount} deducted`);
+    }
+
+    function undoDeduction(type) {
+      if (type === 'single' && state.today.singleDeds.length > 0) {
+        const removed = state.today.singleDeds.pop();
+        showToast(`Undid −₹${removed}`);
+      } else if (type === 'combo' && state.today.comboDeds.length > 0) {
+        const removed = state.today.comboDeds.pop();
+        showToast(`Undid −₹${removed}`);
+      }
+      saveState();
+      render();
+    }
+
+    function openModal(id) {
+      const m = document.getElementById(id);
+      m.classList.remove('hidden');
+      m.classList.add('flex');
+    }
+
+    function closeModal(id) {
+      const m = document.getElementById(id);
+      m.classList.add('hidden');
+      m.classList.remove('flex');
+    }
+
+    function saveSettings() {
+      state.rates.singleCost = Math.max(0, parseInt(document.getElementById('inp-single-cost').value) || 0);
+      state.rates.singleProfit = Math.max(0, parseInt(document.getElementById('inp-single-profit').value) || 0);
+      state.rates.comboCost = Math.max(0, parseInt(document.getElementById('inp-combo-cost').value) || 0);
+      state.rates.comboProfit = Math.max(0, parseInt(document.getElementById('inp-combo-profit').value) || 0);
+      saveState();
+      render();
+      closeModal('modal-settings');
+      showToast('Rates updated!');
+    }
+
+    function confirmResetDay() {
+      state.today = { singleQty: 0, comboQty: 0, singleDeds: [], comboDeds: [] };
+      saveState();
+      render();
+      closeModal('modal-reset');
+      showToast('Day reset');
+    }
+
+    function renderHistory() {
+      const list = document.getElementById('history-list');
+      if (state.history.length === 0) {
+        list.innerHTML = `<div class="text-center py-8 text-neutral-500 text-xs">No saved days yet.</div>`;
+        return;
+      }
+      list.innerHTML = state.history.map((item) => `
+        <div class="p-3 rounded-2xl bg-neutral-950 border border-neutral-800">
+          <div class="flex items-center justify-between mb-1.5">
+            <span class="text-xs font-bold text-white">${item.date}</span>
+            <span class="text-xs font-extrabold text-emerald-400">Net: ₹${item.netProfit}</span>
+          </div>
+          <div class="flex items-center justify-between text-[11px] text-neutral-400">
+            <span>Single: ${item.singleQty} | Combo: ${item.comboQty}</span>
+            <span>Sales: ₹${item.revenue}</span>
+          </div>
+          <div class="flex items-center justify-between text-[10px] text-neutral-500 mt-1">
+            <span>Cost: ₹${item.cost}</span>
+            <span class="text-rose-400/90">Ded: −₹${item.deductions}</span>
+          </div>
+        </div>
+      `).join('');
+    }
+
+    // Event Listeners
+    document.getElementById('btn-settings').addEventListener('click', () => {
+      document.getElementById('inp-single-cost').value = state.rates.singleCost;
+      document.getElementById('inp-single-profit').value = state.rates.singleProfit;
+      document.getElementById('inp-combo-cost').value = state.rates.comboCost;
+      document.getElementById('inp-combo-profit').value = state.rates.comboProfit;
+      openModal('modal-settings');
+    });
+
+    document.getElementById('btn-history').addEventListener('click', () => {
+      renderHistory();
+      openModal('modal-history');
+    });
+
+    document.getElementById('btn-reset-modal').addEventListener('click', () => openModal('modal-reset'));
+
+    document.getElementById('btn-save-day').addEventListener('click', () => {
+      const t = state.today;
+      const r = state.rates;
+      if (t.singleQty === 0 && t.comboQty === 0 && t.singleDeds.length === 0 && t.comboDeds.length === 0) {
+        showToast('Add some sales first!');
+        return;
+      }
+      const singlePrice = r.singleCost + r.singleProfit;
+      const comboPrice = r.comboCost + r.comboProfit;
+      const cost = (t.singleQty * r.singleCost) + (t.comboQty * r.comboCost);
+      const revenue = (t.singleQty * singlePrice) + (t.comboQty * comboPrice);
+      const deductions = sum(t.singleDeds) + sum(t.comboDeds);
+      const netProfit = (t.singleQty * r.singleProfit) + (t.comboQty * r.comboProfit) - deductions;
+
+      const dateStr = new Date().toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' });
+      state.history.unshift({ date: dateStr, singleQty: t.singleQty, comboQty: t.comboQty, cost, revenue, deductions, netProfit });
+      state.today = { singleQty: 0, comboQty: 0, singleDeds: [], comboDeds: [] };
+      saveState();
+      render();
+      showToast('Day saved to History!');
+    });
+
+    // Install Banner Logic
+    const isStandalone = window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone;
+    if (!isStandalone && !localStorage.getItem('wallwibe_hide_install')) {
+      document.getElementById('install-banner').classList.remove('hidden');
+    }
+    document.getElementById('dismiss-banner').addEventListener('click', () => {
+      document.getElementById('install-banner').classList.add('hidden');
+      localStorage.setItem('wallwibe_hide_install', '1');
+    });
+
+    // Set Date & Init
+    document.getElementById('current-date').textContent = new Date().toLocaleDateString('en-IN', {
+      weekday: 'short', day: 'numeric', month: 'short', year: 'numeric'
+    });
+
+    window.onload = () => {
+      lucide.createIcons();
+      render();
+    };
+  </script>
+</body>
+</html>
